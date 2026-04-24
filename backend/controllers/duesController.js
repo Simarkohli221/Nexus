@@ -30,13 +30,14 @@ export const setDues = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
+gi
 
 // 📥 Get dues of a student
 export const getDues = async (req, res) => {
   try {
-    const dues = await Dues.findOne({ studentId: req.params.studentId });
-
+    const dues = await Dues.findOne({ studentId: req.params.studentId })
+    .sort({ updatedAt: -1 });
+    console.log("Requested studentId:", req.params.studentId);
     if (!dues) {
       return res.status(404).json({ message: "No dues record found" });
     }

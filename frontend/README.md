@@ -1,6 +1,6 @@
 # NEXUS — Frontend
 
-Production-ready React (Vite) frontend for the NEXUS Automated Clearance Protocol.
+Production-ready React frontend for the NEXUS Automated Clearance Protocol.
 
 ## ✨ Features
 - JWT auth with role-based protected routes (`student`, `lab`, `hod`, `principal`)
@@ -20,14 +20,6 @@ npm install
 npm run dev
 ```
 
-App runs at **http://localhost:5173** and talks to the backend at **http://localhost:5000/api**.
-
-To change the backend URL, edit `frontend/.env`:
-
-```
-VITE_API_URL=http://localhost:5000/api
-```
-
 ## 📁 Structure
 
 ```
@@ -37,7 +29,6 @@ frontend/
 ├─ vite.config.js
 ├─ tailwind.config.js
 ├─ postcss.config.js
-├─ .env
 └─ src/
    ├─ main.jsx
    ├─ App.jsx

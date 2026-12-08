@@ -102,6 +102,23 @@ nexus:
       connect-timeout: 5s
       read-timeout: 45s
       max-input-chars: 8000
+  payments:
+    # Amounts are sent to Razorpay in paise, so only INR is supported.
+    currency: INR
+    # Simulated orders and verification for local development: no money moves. Off by default;
+    # startup FAILS if it is enabled with any profile other than 'dev' alone.
+    mock-enabled: ${NEXUS_PAYMENTS_MOCK_ENABLED:false}
+    razorpay:
+      key-id: ${NEXUS_RAZORPAY_KEY_ID:}
+      key-secret: ${NEXUS_RAZORPAY_KEY_SECRET:}
+      base-url: ${NEXUS_RAZORPAY_BASE_URL:https://api.razorpay.com/v1}
+      connect-timeout: 5s
+      read-timeout: 20s
+  certificate:
+    institution-name: ${NEXUS_INSTITUTION_NAME:Nexus College}
+    institution-address: ${NEXUS_INSTITUTION_ADDRESS:}
+    # QR codes link here: <verification-base-url>/<application id> (the React /verify/:id page).
+    verification-base-url: ${NEXUS_CERTIFICATE_VERIFY_BASE_URL:${nexus.frontend-base-url}/verify}
   auth:
     # HS256 signing key, at least 32 bytes. Required: startup fails when missing or too short.
     jwt-secret: ${NEXUS_JWT_SECRET:}

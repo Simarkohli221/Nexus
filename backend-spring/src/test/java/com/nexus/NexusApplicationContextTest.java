@@ -31,8 +31,8 @@ class NexusApplicationContextTest {
     void flywayAppliedAllMigrations() {
         var current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("2");
-        assertThat(flyway.info().applied()).extracting(m -> m.getVersion().getVersion()).containsExactly("1", "2");
+        assertThat(current.getVersion().getVersion()).isEqualTo("3");
+        assertThat(flyway.info().applied()).extracting(m -> m.getVersion().getVersion()).containsExactly("1", "2", "3");
         assertThat(flyway.info().pending()).isEmpty();
     }
 }

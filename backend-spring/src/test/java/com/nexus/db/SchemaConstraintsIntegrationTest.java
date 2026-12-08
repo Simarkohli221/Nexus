@@ -138,12 +138,31 @@ class SchemaConstraintsIntegrationTest {
                 ObjectIdGenerator.generate(), student))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
-        jdbc.update("insert into payments (id, student_id, razorpay_order_id, amount) values (?, ?, 'order_3', 600)",
-                ObjectIdGenerator.generate(), student);
-        assertThatThrownBy(() -> jdbc.update(
-                "insert into payments (id, student_id, razorpay_order_id, amount) values (?, ?, 'order_3', 600)",
-                ObjectIdGenerator.generate(), student))
+        String insertWithBreakdown = "insert into payments (id, student_id, razorpay_order_id, amount, "
+                + "library_amount, lab_amount, fees_amount, provider) values (?, ?, ?, ?, ?, ?, ?, ?)";
+        jdbc.update(insertWithBreakdown, ObjectIdGenerator.generate(), student, "order_3",
+                new BigDecimal("600"), new BigDecimal("100"), new BigDecimal("200"), new BigDecimal("300"), "razorpay");
+        assertThatThrownBy(() -> jdbc.update(insertWithBreakdown, ObjectIdGenerator.generate(), student, "order_3",
+                new BigDecimal("600"), new BigDecimal("100"), new BigDecimal("200"), new BigDecimal("300"), "razorpay"))
+                .as("order ids are unique")
                 .isInstanceOf(DataIntegrityViolationException.class);
+
+        // V3: the breakdown must add up to the amount, be non-negative, and name a known provider.
+        assertThatThrownBy(() -> jdbc.update(
+                "insert into payments (id, student_id, razorpay_order_id, amount) values (?, ?, 'order_4', 600)",
+                ObjectIdGenerator.generate(), student))
+                .as("amount without breakdown")
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(insertWithBreakdown, ObjectIdGenerator.generate(), student, "order_5",
+                new BigDecimal("600"), new BigDecimal("700"), new BigDecimal("-100"), BigDecimal.ZERO, "razorpay"))
+                .as("negative component")
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(insertWithBreakdown, ObjectIdGenerator.generate(), student, "order_6",
+                new BigDecimal("600"), new BigDecimal("600"), BigDecimal.ZERO, BigDecimal.ZERO, "paypal"))
+                .as("unknown provider")
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(insertWithBreakdown, ObjectIdGenerator.generate(), student, "order_mock7",
+                new BigDecimal("50"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("50"), "mock");
     }
 
     private String insertUser(String email, String role) {

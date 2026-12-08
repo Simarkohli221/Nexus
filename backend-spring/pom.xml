@@ -32,41 +32,10 @@
         <openpdf.version>3.0.7</openpdf.version>
         <zxing.version>3.5.4</zxing.version>
         <commons-csv.version>1.14.1</commons-csv.version>
-        <razorpay.version>1.4.10</razorpay.version>
-
-        <!-- Upgrades for outdated transitive dependencies of razorpay-java -->
-        <okhttp3.version>3.14.9</okhttp3.version>
-        <commons-text.version>1.14.0</commons-text.version>
-        <org-json.version>20250517</org-json.version>
 
         <!-- -Dnexus.test.requireDb=true makes database tests FAIL (instead of skip) when no test DB is configured -->
         <nexus.test.requireDb>false</nexus.test.requireDb>
     </properties>
-
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>com.squareup.okhttp3</groupId>
-                <artifactId>okhttp</artifactId>
-                <version>${okhttp3.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.squareup.okhttp3</groupId>
-                <artifactId>logging-interceptor</artifactId>
-                <version>${okhttp3.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.commons</groupId>
-                <artifactId>commons-text</artifactId>
-                <version>${commons-text.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.json</groupId>
-                <artifactId>json</artifactId>
-                <version>${org-json.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 
     <dependencies>
         <!-- Spring -->
@@ -179,13 +148,6 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-csv</artifactId>
             <version>${commons-csv.version}</version>
-        </dependency>
-
-        <!-- Payments -->
-        <dependency>
-            <groupId>com.razorpay</groupId>
-            <artifactId>razorpay-java</artifactId>
-            <version>${razorpay.version}</version>
         </dependency>
 
         <!-- Lombok -->

@@ -10,7 +10,6 @@ import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -19,12 +18,12 @@ import org.hibernate.type.SqlTypes;
 /**
  * A student's outstanding dues (table dues; MongoDB collection dues). At most one row per student.
  *
- * <p>Only what the approval gate needs is implemented here; CSV import and payments come later.
+ * <p>Amounts change only through {@link #setAmounts} and {@link #deduct}, which keep the
+ * status consistent with them: {@code cleared} exactly when nothing is owed.
  */
 @Entity
 @Table(name = "dues")
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Dues {
 
@@ -63,10 +62,49 @@ public class Dues {
         this.libraryDue = libraryDue;
         this.labDue = labDue;
         this.feesDue = feesDue;
+        refreshStatus();
+    }
+
+    /** Replaces all three amounts (already validated by {@link DuesAmounts}). */
+    public void setAmounts(BigDecimal libraryDue, BigDecimal labDue, BigDecimal feesDue) {
+        this.libraryDue = libraryDue;
+        this.labDue = labDue;
+        this.feesDue = feesDue;
+        refreshStatus();
+    }
+
+    /** True when the three amounts are numerically equal to these (scale ignored). */
+    public boolean hasAmounts(BigDecimal libraryDue, BigDecimal labDue, BigDecimal feesDue) {
+        return this.libraryDue.compareTo(libraryDue) == 0 && this.labDue.compareTo(labDue) == 0
+                && this.feesDue.compareTo(feesDue) == 0;
+    }
+
+    /**
+     * Subtracts a payment from each component, never going below zero.
+     *
+     * @return true when some component was smaller than the amount paid for it
+     *         (the dues were lowered after the order was created)
+     */
+    public boolean deduct(BigDecimal library, BigDecimal lab, BigDecimal fees) {
+        boolean exceeded = libraryDue.compareTo(library) < 0 || labDue.compareTo(lab) < 0
+                || feesDue.compareTo(fees) < 0;
+        libraryDue = libraryDue.subtract(library).max(BigDecimal.ZERO);
+        labDue = labDue.subtract(lab).max(BigDecimal.ZERO);
+        feesDue = feesDue.subtract(fees).max(BigDecimal.ZERO);
+        refreshStatus();
+        return exceeded;
+    }
+
+    public BigDecimal getTotal() {
+        return libraryDue.add(labDue).add(feesDue);
     }
 
     /** Same test as the Node approval gate: any amount above zero blocks approval. */
     public boolean hasOutstandingAmount() {
         return libraryDue.signum() > 0 || labDue.signum() > 0 || feesDue.signum() > 0;
+    }
+
+    private void refreshStatus() {
+        status = hasOutstandingAmount() ? DuesStatus.PENDING : DuesStatus.CLEARED;
     }
 }

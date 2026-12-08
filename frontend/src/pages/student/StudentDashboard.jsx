@@ -115,6 +115,14 @@ export default function StudentDashboard() {
     try {
       const { data } = await paymentApi.createOrder({ amount: totalDue * 100, studentId });
       const order = data.order || data;
+      if (data.mock) {
+        // Development-only simulated payment (the server refuses this in other profiles).
+        toast("Development mode — simulating payment");
+        await paymentApi.verify({ mock: true, razorpay_order_id: order.id });
+        toast.success("Payment verified (mock)");
+        refresh();
+        return;
+      }
       const options = {
         key: order.key || data.key || "rzp_test_1234567890",
         amount: order.amount || totalDue * 100,
@@ -137,11 +145,7 @@ export default function StudentDashboard() {
       if (window.Razorpay) {
         new window.Razorpay(options).open();
       } else {
-        // Mock fallback
-        toast("Razorpay unavailable — using mock verification");
-        await paymentApi.verify({ mock: true, studentId });
-        toast.success("Payment verified (mock)");
-        refresh();
+        toast.error("Payment gateway unavailable. Please reload the page and try again.");
       }
     } catch (e) {
       toast.error(e.response?.data?.message || "Payment failed");

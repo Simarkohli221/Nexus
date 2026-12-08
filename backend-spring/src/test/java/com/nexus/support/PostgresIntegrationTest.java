@@ -33,7 +33,14 @@ import org.springframework.test.context.ActiveProfiles;
                 // Tests never use the developer's storage or call the real AI provider.
                 "nexus.documents.storage-dir=target/test-storage/documents",
                 "nexus.ai.openrouter.api-key=",
-                "nexus.ai.openrouter.base-url=http://127.0.0.1:9/unused"
+                "nexus.ai.openrouter.base-url=http://127.0.0.1:9/unused",
+                // ...nor Razorpay: tests that pay point these at RazorpayStub.
+                "nexus.payments.mock-enabled=false",
+                "nexus.payments.razorpay.key-id=",
+                "nexus.payments.razorpay.key-secret=",
+                "nexus.payments.razorpay.base-url=http://127.0.0.1:9/unused",
+                "nexus.certificate.institution-name=Nexus Test Institute",
+                "nexus.certificate.verification-base-url=https://nexus.example.test/verify"
         })
 @ActiveProfiles("dev")
 public @interface PostgresIntegrationTest {

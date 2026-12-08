@@ -1,4 +1,4 @@
 /**
- * No-dues certificate PDF, QR codes, public verification and ZIP downloads (not implemented yet).
+ * No Dues certificate PDFs with a QR code, and the public verification endpoint.
  */
 package com.nexus.certificate;

@@ -1,5 +1,4 @@
 /**
- * Student dues. The entity and lookup used by the approval gate exist; CSV import and
- * payment-driven updates are not implemented yet.
+ * Student dues: the dues API, the lab's CSV import and the row lock that payments share.
  */
 package com.nexus.dues;

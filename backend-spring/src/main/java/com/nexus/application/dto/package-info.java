@@ -1,4 +1,4 @@
 /**
- * Request/response DTOs keeping the existing JSON contract, e.g. _id (not implemented yet).
+ * Request and response bodies of /api/applications, in the Node backend's field names.
  */
 package com.nexus.application.dto;

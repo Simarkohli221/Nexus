@@ -35,6 +35,12 @@ class GlobalExceptionHandlerTest {
             throw ApiException.notFound("Application not found");
         }
 
+        @GetMapping("/test/with-details")
+        String withDetails() {
+            throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "Clear pending dues before approval",
+                    java.util.Map.of("dues", java.util.Map.of("libraryDue", 50)));
+        }
+
         @GetMapping("/test/boom")
         String boom() {
             throw new IllegalStateException("secret internal detail");
@@ -62,6 +68,14 @@ class GlobalExceptionHandlerTest {
         mvc.perform(get("/test/not-found"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Application not found"));
+    }
+
+    @Test
+    void apiExceptionDetailsAreAddedNextToMessage() throws Exception {
+        mvc.perform(get("/test/with-details"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Clear pending dues before approval"))
+                .andExpect(jsonPath("$.dues.libraryDue").value(50));
     }
 
     @Test

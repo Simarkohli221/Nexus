@@ -1,4 +1,4 @@
 /**
- * Entity <-> DTO mappers (not implemented yet).
+ * Maps application entities to response DTOs.
  */
 package com.nexus.application.mapper;

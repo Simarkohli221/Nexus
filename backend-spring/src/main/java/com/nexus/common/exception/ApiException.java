@@ -1,5 +1,8 @@
 package com.nexus.common.exception;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -8,14 +11,29 @@ import org.springframework.http.HttpStatus;
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
+    private final Map<String, Object> details;
 
     public ApiException(HttpStatus status, String message) {
+        this(status, message, Map.of());
+    }
+
+    /**
+     * An error whose body carries extra fields next to {@code message}, as some Node
+     * responses did (for example {@code {"message": "...", "dues": {...}}}).
+     */
+    public ApiException(HttpStatus status, String message, Map<String, Object> details) {
         super(message);
         this.status = status;
+        this.details = Collections.unmodifiableMap(new LinkedHashMap<>(details));
     }
 
     public HttpStatus getStatus() {
         return status;
+    }
+
+    /** Extra body fields; empty for a plain {@code {"message": "..."}} error. */
+    public Map<String, Object> getDetails() {
+        return details;
     }
 
     public static ApiException badRequest(String message) {

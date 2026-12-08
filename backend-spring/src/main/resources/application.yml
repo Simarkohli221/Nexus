@@ -1,0 +1,78 @@
+# NEXUS backend - shared configuration.
+# Every secret and credential comes from the environment (see .env.example).
+
+spring:
+  application:
+    name: nexus-backend
+  profiles:
+    default: dev
+
+  datasource:
+    url: ${NEXUS_DB_URL:jdbc:postgresql://localhost:5432/nexus}
+    username: ${NEXUS_DB_USERNAME:}
+    password: ${NEXUS_DB_PASSWORD:}
+    hikari:
+      pool-name: nexus-pool
+      maximum-pool-size: ${NEXUS_DB_POOL_SIZE:10}
+      connection-timeout: 10000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    time-zone: UTC
+    default-property-inclusion: always
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+  mail:
+    host: ${NEXUS_MAIL_HOST:smtp.gmail.com}
+    port: ${NEXUS_MAIL_PORT:587}
+    username: ${NEXUS_MAIL_USERNAME:}
+    password: ${NEXUS_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+server:
+  port: ${PORT:5000}
+  servlet:
+    context-path: /api
+  error:
+    include-message: never
+    include-stacktrace: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+nexus:
+  cors:
+    allowed-origins: ${NEXUS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  frontend-base-url: ${NEXUS_FRONTEND_BASE_URL:http://localhost:5173}
+
+logging:
+  level:
+    root: INFO
+    com.nexus: INFO

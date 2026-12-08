@@ -1,0 +1,26 @@
+# Production profile. Activate with SPRING_PROFILES_ACTIVE=prod.
+# NEXUS_DB_URL, NEXUS_DB_USERNAME, NEXUS_DB_PASSWORD and NEXUS_CORS_ALLOWED_ORIGINS must be set.
+
+spring:
+  datasource:
+    url: ${NEXUS_DB_URL}
+    username: ${NEXUS_DB_USERNAME}
+    password: ${NEXUS_DB_PASSWORD}
+  flyway:
+    clean-disabled: true
+
+nexus:
+  cors:
+    allowed-origins: ${NEXUS_CORS_ALLOWED_ORIGINS}
+  frontend-base-url: ${NEXUS_FRONTEND_BASE_URL}
+
+springdoc:
+  swagger-ui:
+    enabled: ${NEXUS_SWAGGER_ENABLED:false}
+  api-docs:
+    enabled: ${NEXUS_SWAGGER_ENABLED:false}
+
+logging:
+  level:
+    root: WARN
+    com.nexus: INFO

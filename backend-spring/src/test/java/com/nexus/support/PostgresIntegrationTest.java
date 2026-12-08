@@ -29,7 +29,11 @@ import org.springframework.test.context.ActiveProfiles;
                 "spring.datasource.username=${NEXUS_TEST_DB_USERNAME:}",
                 "spring.datasource.password=${NEXUS_TEST_DB_PASSWORD:}",
                 // Test-only signing key, independent of the developer's NEXUS_JWT_SECRET.
-                "nexus.auth.jwt-secret=" + PostgresIntegrationTest.TEST_JWT_SECRET
+                "nexus.auth.jwt-secret=" + PostgresIntegrationTest.TEST_JWT_SECRET,
+                // Tests never use the developer's storage or call the real AI provider.
+                "nexus.documents.storage-dir=target/test-storage/documents",
+                "nexus.ai.openrouter.api-key=",
+                "nexus.ai.openrouter.base-url=http://127.0.0.1:9/unused"
         })
 @ActiveProfiles("dev")
 public @interface PostgresIntegrationTest {

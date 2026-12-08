@@ -127,6 +127,13 @@ public class ApplicationService {
             throw ApiException.badRequest("Missing documents: " + String.join(", ", missing));
         }
 
+        // Gate 1b: every document has a usable OCR + AI analysis. A provider failure must
+        // never let a document through unchecked.
+        List<String> unsettled = application.getUnsettledAnalysisTypes().stream().map(DocumentType::value).toList();
+        if (!unsettled.isEmpty()) {
+            throw ApiException.badRequest("Document analysis is not complete: " + String.join(", ", unsettled));
+        }
+
         // Gate 2: no outstanding dues. A student without a dues record has none.
         Optional<Dues> studentDues = dues.findByStudentId(application.getStudentId());
         if (studentDues.isPresent() && studentDues.get().hasOutstandingAmount()) {

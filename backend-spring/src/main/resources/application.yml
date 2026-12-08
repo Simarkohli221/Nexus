@@ -54,6 +54,10 @@ spring:
       mail.smtp.starttls.enable: true
 
 server:
+  tomcat:
+    # Read (and discard) the rest of an oversized upload so the client receives the
+    # "File too large" JSON error instead of a reset connection.
+    max-swallow-size: 8MB
   port: ${PORT:5000}
   servlet:
     context-path: /api
@@ -71,6 +75,33 @@ nexus:
   cors:
     allowed-origins: ${NEXUS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   frontend-base-url: ${NEXUS_FRONTEND_BASE_URL:http://localhost:5173}
+  documents:
+    # Private storage for uploaded files: outside every statically served directory.
+    storage-dir: ${NEXUS_STORAGE_DIR:./storage/documents}
+    max-file-size: 5MB
+    orphan-sweep:
+      enabled: true
+      min-age: 6h
+      cron: "0 30 3 * * *"
+    ocr:
+      # Directory containing eng.traineddata (Tess4J; no Tesseract CLI needed).
+      tessdata-path: ${NEXUS_TESSDATA_PATH:./tessdata}
+      language: eng
+      min-text-chars: 20
+      pdf-text-min-chars: 50
+      max-pdf-pages: 5
+      pdf-render-dpi: 200
+      max-image-pixels: 40000000
+      max-concurrent: 2
+  ai:
+    openrouter:
+      # Optional at startup; without it every analysis is marked failed and blocks approval.
+      api-key: ${NEXUS_OPENROUTER_API_KEY:}
+      base-url: ${NEXUS_OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
+      model: ${NEXUS_OPENROUTER_MODEL:openrouter/free}
+      connect-timeout: 5s
+      read-timeout: 45s
+      max-input-chars: 8000
   auth:
     # HS256 signing key, at least 32 bytes. Required: startup fails when missing or too short.
     jwt-secret: ${NEXUS_JWT_SECRET:}

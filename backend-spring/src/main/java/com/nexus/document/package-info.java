@@ -1,4 +1,4 @@
 /**
- * File storage, document download and PDF/OCR text extraction (not implemented yet).
+ * Document upload, private storage, OCR (PDFBox + Tess4J) and authenticated download.
  */
 package com.nexus.document;

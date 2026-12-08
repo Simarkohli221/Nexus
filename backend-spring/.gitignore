@@ -11,6 +11,7 @@ application-local.yml
 # Runtime data
 uploads/
 storage/
+tessdata/
 *.log
 logs/
 

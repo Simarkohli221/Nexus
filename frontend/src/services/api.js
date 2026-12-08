@@ -39,6 +39,8 @@ export const applicationApi = {
     api.post(`/applications/${id}/upload`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     }),
+  // Documents are private: fetched with the bearer token via their API path (documents[].url).
+  document: (url) => api.get(url, { responseType: "blob" }),
 };
 
 // DUES

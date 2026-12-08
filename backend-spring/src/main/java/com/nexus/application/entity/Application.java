@@ -136,18 +136,79 @@ public class Application {
         return documents.stream().filter(d -> d.getType() == type).findFirst();
     }
 
-    /** Stores a document, replacing an earlier one of the same type (one per type). */
-    public ApplicationDocument putDocument(DocumentType type, String name, String url, String contentType,
-                                           Long sizeBytes, Instant uploadedAt) {
-        Optional<ApplicationDocument> existing = findDocument(type);
-        if (existing.isPresent()) {
-            existing.get().replace(name, url, contentType, sizeBytes, uploadedAt);
-            return existing.get();
+    /**
+     * Stores a newly uploaded file as the document of its type, replacing the earlier one
+     * (one document per type), and records its analysis.
+     *
+     * @return the storage key of the replaced file, to delete once the change is committed
+     */
+    public Optional<String> storeDocument(DocumentType type, String name, String storageKey, String contentType,
+                                          long sizeBytes, Instant uploadedAt, DocumentAnalysis analysis) {
+        ApplicationDocument document = findDocument(type).orElse(null);
+        String replacedKey = null;
+        if (document == null) {
+            document = new ApplicationDocument(this, type);
+            documents.add(document);
+        } else {
+            replacedKey = document.getStorageKey();
         }
-        ApplicationDocument document = new ApplicationDocument(this, type, name, url, contentType, sizeBytes,
-                uploadedAt);
-        documents.add(document);
-        return document;
+        document.replaceFile(name, storageKey, contentType, sizeBytes, uploadedAt);
+        document.recordAnalysis(analysis);
+        refreshAiAnalysis();
+        return Optional.ofNullable(replacedKey);
+    }
+
+    /** Records a new analysis of an existing document (for example a retry after a provider error). */
+    public void recordDocumentAnalysis(DocumentType type, DocumentAnalysis analysis) {
+        ApplicationDocument document = findDocument(type)
+                .orElseThrow(() -> new IllegalStateException("No " + type.value() + " document"));
+        document.recordAnalysis(analysis);
+        refreshAiAnalysis();
+    }
+
+    /** Documents whose analysis reviewers cannot rely on yet (pending or failed), in required order. */
+    public List<DocumentType> getUnsettledAnalysisTypes() {
+        return DocumentType.REQUIRED.stream()
+                .filter(type -> findDocument(type).map(d -> !d.getAnalysisStatus().isSettled()).orElse(false))
+                .toList();
+    }
+
+    /**
+     * Rebuilds the application-level aiAnalysis from the documents' own analyses, in
+     * id, library, lab order. Each issue is prefixed with its document type; the prefixes
+     * contain none of the critical keywords, so the auto-reject rule sees exactly the AI's
+     * own issue texts. Failed or pending analyses add no issues (they block approval instead).
+     */
+    public void refreshAiAnalysis() {
+        List<String> summaries = new ArrayList<>();
+        List<String> types = new ArrayList<>();
+        List<String> issues = new ArrayList<>();
+        for (DocumentType type : DocumentType.REQUIRED) {
+            Optional<ApplicationDocument> found = findDocument(type);
+            if (found.isEmpty()) {
+                continue;
+            }
+            ApplicationDocument d = found.get();
+            String prefix = type.value() + ": ";
+            switch (d.getAnalysisStatus()) {
+                case COMPLETED, UNREADABLE -> {
+                    summaries.add(prefix + (d.getAiSummary() == null ? "" : d.getAiSummary()));
+                    if (d.getAiDocumentType() != null && !d.getAiDocumentType().isBlank()) {
+                        types.add(prefix + d.getAiDocumentType());
+                    }
+                    d.getAiIssues().forEach(issue -> issues.add(prefix + issue));
+                }
+                case FAILED -> summaries.add(prefix + "AI analysis unavailable (" + d.getAnalysisError() + ")");
+                case PENDING -> summaries.add(prefix + "not analysed yet");
+            }
+        }
+        setAiAnalysis(summaries.isEmpty() ? null : String.join(" | ", summaries),
+                types.isEmpty() ? null : truncate(String.join(", ", types), 100),
+                issues);
+    }
+
+    private static String truncate(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max);
     }
 
     /** Appends a timeline entry. Entries are never edited or removed. */

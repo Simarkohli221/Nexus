@@ -10,6 +10,21 @@ export default function ReviewTable({ stage, title, subtitle }) {
   const [active, setActive] = useState(null);
   const [comment, setComment] = useState("");
 
+  // Opens a private document: fetched with the auth token, shown from a temporary blob URL.
+  const openDocument = async (d) => {
+    const win = window.open("", "_blank");
+    try {
+      const { data } = await applicationApi.document(d.url);
+      const blobUrl = URL.createObjectURL(data);
+      if (win) win.location.href = blobUrl;
+      else window.open(blobUrl, "_blank");
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (e) {
+      if (win) win.close();
+      toast.error("Could not open document");
+    }
+  };
+
   const refresh = async () => {
     try {
       const { data } = await applicationApi.list();
@@ -105,12 +120,12 @@ export default function ReviewTable({ stage, title, subtitle }) {
               {active.documents?.length ? (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {active.documents.map((d, i) => (
-                    <a key={i} href={d.url?.startsWith("http") ? d.url : `http://localhost:5000${d.url}`} target="_blank" rel="noreferrer"
-                       className="flex flex-col items-start gap-1 p-3 bg-nexus-panel border border-nexus-border rounded-lg hover:border-nexus-accent">
+                    <button key={i} type="button" onClick={() => openDocument(d)}
+                       className="flex flex-col items-start gap-1 p-3 bg-nexus-panel border border-nexus-border rounded-lg hover:border-nexus-accent text-left">
                       <FileText className="w-5 h-5 text-nexus-accent" />
                       <span className="text-xs uppercase text-nexus-muted">{d.type}</span>
                       <span className="text-sm truncate w-full">{d.name}</span>
-                    </a>
+                    </button>
                   ))}
                 </div>
               ) : (

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.nexus.application.entity.Application;
+import com.nexus.application.entity.DocumentAnalysis;
 import com.nexus.application.entity.DocumentType;
 import com.nexus.auth.JwtService;
 import com.nexus.auth.PasswordHasher;
@@ -182,11 +183,16 @@ class ApplicationWorkflowIntegrationTest {
         tx.executeWithoutResult(status -> {
             Application application = applications.findById(applicationId).orElseThrow();
             for (DocumentType type : types) {
-                application.putDocument(type, type.value() + "-clearance.pdf",
-                        "uploads/" + applicationId + "-" + type.value() + ".pdf", "application/pdf", 2048L,
-                        Instant.now());
+                application.storeDocument(type, type.value() + "-clearance.pdf", randomStorageKey(),
+                        "application/pdf", 2048L, Instant.now(),
+                        DocumentAnalysis.completed("Clearance", type.value() + " looks fine", List.of(), Instant.now()));
             }
         });
+    }
+
+    /** Documents attached here have no file on disk; only their metadata matters to the workflow. */
+    private static String randomStorageKey() {
+        return ObjectIdGenerator.generate() + ObjectIdGenerator.generate() + "0123456789abcdef";
     }
 
     private void addAllDocuments(String applicationId) {
@@ -854,8 +860,9 @@ class ApplicationWorkflowIntegrationTest {
                     + "order by position", String.class, id)).containsExactly("x", "y", "z", "w");
 
             addDocuments(id, DocumentType.ID);
-            tx.executeWithoutResult(s -> applications.findById(id).orElseThrow().putDocument(DocumentType.ID,
-                    "new-id.pdf", "uploads/new-id.pdf", "application/pdf", 10L, Instant.now()));
+            tx.executeWithoutResult(s -> applications.findById(id).orElseThrow().storeDocument(DocumentType.ID,
+                    "new-id.pdf", randomStorageKey(), "application/pdf", 10L, Instant.now(),
+                    DocumentAnalysis.notAnalysed()));
             Map<String, Object> row = jdbc.queryForMap(
                     "select count(*) over () as n, name from application_documents where application_id = ?", id);
             assertThat(((Number) row.get("n")).intValue()).isEqualTo(1);

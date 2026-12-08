@@ -1,4 +1,4 @@
 /**
- * OpenRouter document analysis client (not implemented yet).
+ * AI document analysis through OpenRouter.
  */
 package com.nexus.ai;

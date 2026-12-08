@@ -1,4 +1,5 @@
 /**
- * Cross-cutting web components (health endpoint; later the JWT interceptor, @RequireRole and @CurrentUser).
+ * Cross-cutting web components: health endpoint, authentication interceptor,
+ * {@code @PublicEndpoint}, {@code @RequireRole} and {@code @CurrentUser}.
  */
 package com.nexus.common.web;

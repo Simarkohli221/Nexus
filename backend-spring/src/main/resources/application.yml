@@ -71,6 +71,16 @@ nexus:
   cors:
     allowed-origins: ${NEXUS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   frontend-base-url: ${NEXUS_FRONTEND_BASE_URL:http://localhost:5173}
+  auth:
+    # HS256 signing key, at least 32 bytes. Required: startup fails when missing or too short.
+    jwt-secret: ${NEXUS_JWT_SECRET:}
+    # Same lifetime as the Node backend (expiresIn: "1d").
+    token-ttl: 1d
+    login-rate-limit:
+      # Failed logins allowed per (client IP, email) and per client IP within the window.
+      max-failures-per-account: 5
+      max-failures-per-client: 20
+      window: 15m
 
 logging:
   level:

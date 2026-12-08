@@ -26,6 +26,7 @@ class GlobalExceptionHandlerTest {
     record NameRequest(@NotBlank String name) {
     }
 
+    @com.nexus.common.web.PublicEndpoint
     @RestController
     static class ThrowingController {
 
@@ -52,6 +53,9 @@ class GlobalExceptionHandlerTest {
 
     @Autowired
     private MockMvc mvc;
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.nexus.common.web.RequestAuthenticator requestAuthenticator;
 
     @Test
     void apiExceptionKeepsStatusAndMessage() throws Exception {

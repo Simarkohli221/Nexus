@@ -13,6 +13,8 @@ nexus:
   cors:
     allowed-origins: ${NEXUS_CORS_ALLOWED_ORIGINS}
   frontend-base-url: ${NEXUS_FRONTEND_BASE_URL}
+  auth:
+    jwt-secret: ${NEXUS_JWT_SECRET}
 
 springdoc:
   swagger-ui:

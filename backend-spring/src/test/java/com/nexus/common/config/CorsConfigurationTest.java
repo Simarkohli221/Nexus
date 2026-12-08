@@ -23,6 +23,9 @@ class CorsConfigurationTest {
     @MockitoBean
     private DatabaseHealthService databaseHealthService;
 
+    @MockitoBean
+    private com.nexus.common.web.RequestAuthenticator requestAuthenticator;
+
     @Test
     void allowsConfiguredOrigin() throws Exception {
         mvc.perform(options("/health")

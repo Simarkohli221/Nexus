@@ -1,4 +1,4 @@
 /**
- * Registration, login, JWT issuing/validation and bcrypt password hashing (not implemented yet).
+ * Registration (students only), login, JWT issuing/validation, bcrypt hashing and login rate limiting.
  */
 package com.nexus.auth;

@@ -27,8 +27,13 @@ import org.springframework.test.context.ActiveProfiles;
         properties = {
                 "spring.datasource.url=${NEXUS_TEST_DB_URL}",
                 "spring.datasource.username=${NEXUS_TEST_DB_USERNAME:}",
-                "spring.datasource.password=${NEXUS_TEST_DB_PASSWORD:}"
+                "spring.datasource.password=${NEXUS_TEST_DB_PASSWORD:}",
+                // Test-only signing key, independent of the developer's NEXUS_JWT_SECRET.
+                "nexus.auth.jwt-secret=" + PostgresIntegrationTest.TEST_JWT_SECRET
         })
 @ActiveProfiles("dev")
 public @interface PostgresIntegrationTest {
+
+    /** Not a real secret: only signs tokens inside the test suite. */
+    String TEST_JWT_SECRET = "test-only-jwt-signing-key-0123456789-abcdefghij";
 }

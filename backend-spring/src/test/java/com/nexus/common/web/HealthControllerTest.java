@@ -24,6 +24,9 @@ class HealthControllerTest {
     @MockitoBean
     private DatabaseHealthService databaseHealthService;
 
+    @MockitoBean
+    private com.nexus.common.web.RequestAuthenticator requestAuthenticator;
+
     @Test
     void returns200WhenDatabaseIsUp() throws Exception {
         when(databaseHealthService.isDatabaseUp()).thenReturn(true);

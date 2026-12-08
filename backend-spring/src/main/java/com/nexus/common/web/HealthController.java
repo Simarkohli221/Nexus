@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Returns 200 when the database is reachable, 503 otherwise.
  */
 @Tag(name = "Health")
+@PublicEndpoint
 @RestController
 @RequiredArgsConstructor
 public class HealthController {

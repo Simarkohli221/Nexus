@@ -137,6 +137,7 @@ NEXUS_DB_PASSWORD=$appPassword
 NEXUS_TEST_DB_URL=jdbc:postgresql://${PgHost}:$Port/nexus_test
 NEXUS_TEST_DB_USERNAME=$AppUser
 NEXUS_TEST_DB_PASSWORD=$appPassword
+
 "@
     [System.IO.File]::WriteAllText($envFile, $content.Replace("`r`n", "`n"), (New-Object System.Text.UTF8Encoding $false))
     & icacls $envFile /inheritance:r /grant:r "${env:USERNAME}:(M)" | Out-Null

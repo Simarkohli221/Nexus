@@ -37,6 +37,7 @@ class ApplicationConfigurationTest {
             assertThat(env.getProperty("spring.flyway.locations")).isEqualTo("classpath:db/migration");
             assertThat(env.getProperty("spring.servlet.multipart.max-file-size")).isEqualTo("5MB");
             assertThat(env.getProperty("spring.jackson.serialization.write-dates-as-timestamps")).isEqualTo("false");
+            assertThat(env.getProperty("nexus.auth.token-ttl")).isEqualTo("1d");
         });
     }
 
@@ -46,8 +47,8 @@ class ApplicationConfigurationTest {
             String yaml = new String(new ClassPathResource(file).getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             for (String line : yaml.lines().toList()) {
                 String trimmed = line.trim();
-                if (trimmed.startsWith("username:") || trimmed.startsWith("password:")) {
-                    assertThat(trimmed).as(file + ": " + trimmed).matches("(username|password): [$][{]NEXUS_[A-Z_]+:?[}]");
+                if (trimmed.startsWith("username:") || trimmed.startsWith("password:") || trimmed.startsWith("jwt-secret:")) {
+                    assertThat(trimmed).as(file + ": " + trimmed).matches("(username|password|jwt-secret): [$][{]NEXUS_[A-Z_]+:?[}]");
                 }
             }
         }

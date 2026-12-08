@@ -10,7 +10,9 @@ import com.nexus.user.Role;
 import com.nexus.user.User;
 import com.nexus.user.UserRepository;
 import java.util.Optional;
+import com.nexus.notification.NotificationEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ public class AuthService {
     private final PasswordHasher passwordHasher;
     private final JwtService jwtService;
     private final LoginRateLimiter rateLimiter;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public UserResponse registerStudent(RegisterRequest request) {
@@ -49,6 +52,7 @@ public class AuthService {
             throw ApiException.badRequest(USER_EXISTS);
         }
         log.info("Registered student {}", user.getId());
+        events.publishEvent(new NotificationEvent.StudentRegistered(user.getName(), user.getEmail()));
         return UserResponse.from(user);
     }
 

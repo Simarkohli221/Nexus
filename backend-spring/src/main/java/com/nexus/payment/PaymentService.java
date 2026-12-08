@@ -5,7 +5,6 @@ import com.nexus.common.web.AuthenticatedUser;
 import com.nexus.dues.Dues;
 import com.nexus.dues.DuesRepository;
 import com.nexus.dues.DuesResponse;
-import com.nexus.dues.DuesService;
 import com.nexus.payment.PaymentDtos.CreateOrderResponse;
 import com.nexus.payment.PaymentDtos.OrderView;
 import com.nexus.payment.PaymentDtos.PaymentView;
@@ -16,7 +15,6 @@ import com.nexus.payment.RazorpayClient.RazorpayPayment;
 import com.nexus.user.Role;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
-import java.time.Clock;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
@@ -46,24 +44,22 @@ public class PaymentService {
 
     private final PaymentRepository payments;
     private final DuesRepository dues;
-    private final DuesService duesService;
     private final RazorpayClient razorpay;
     private final PaymentProperties properties;
     private final PaymentMode mode;
     private final TransactionTemplate tx;
-    private final Clock clock;
+    private final PaymentSettlement settlement;
 
-    public PaymentService(PaymentRepository payments, DuesRepository dues, DuesService duesService,
+    public PaymentService(PaymentRepository payments, DuesRepository dues,
                           RazorpayClient razorpay, PaymentProperties properties, PaymentMode mode,
-                          TransactionTemplate tx, Clock clock) {
+                          TransactionTemplate tx, PaymentSettlement settlement) {
         this.payments = payments;
         this.dues = dues;
-        this.duesService = duesService;
         this.razorpay = razorpay;
         this.properties = properties;
         this.mode = mode;
         this.tx = tx;
-        this.clock = clock;
+        this.settlement = settlement;
     }
 
     // --- create order -------------------------------------------------------------------
@@ -160,27 +156,15 @@ public class PaymentService {
                 ? confirmMock(payment, request)
                 : confirmWithRazorpay(payment, request);
 
-        return Objects.requireNonNull(tx.execute(status -> {
-            Payment locked = payments.findByOrderIdForUpdate(orderId)
-                    .orElseThrow(() -> ApiException.notFound(ORDER_NOT_FOUND));
-            if (locked.getStatus() == PaymentStatus.PAID) {
-                // A concurrent verification of the same order won the race.
-                return alreadyPaid(locked, request);
-            }
-            locked.markPaid(paymentId, clock.instant());
-            Dues studentDues = duesService.lockOrCreate(locked.getStudentId()).dues();
-            boolean exceeded = studentDues.deduct(locked.getLibraryAmount(), locked.getLabAmount(),
-                    locked.getFeesAmount());
-            payments.flush();
-            if (exceeded) {
-                log.warn("Payment {} for order {} exceeded the student's current dues (dues were lowered after "
-                        + "the order was created); the excess needs a manual refund", paymentId, orderId);
-            }
-            log.info("Payment {} ({}) verified for order {} of student {}", paymentId,
-                    locked.getProvider().value(), orderId, locked.getStudentId());
-            return new VerifyResponse("Payment successful, dues cleared", DuesResponse.from(studentDues),
-                    PaymentView.of(locked));
-        }));
+        PaymentSettlement.Outcome outcome = settlement.settle(orderId, paymentId);
+        return switch (outcome.result()) {
+            case SETTLED -> new VerifyResponse("Payment successful, dues cleared", outcome.dues(),
+                    PaymentView.of(outcome.payment()));
+            // A concurrent verification (or webhook) of the same order won the race.
+            case ALREADY_SETTLED, PAID_BY_OTHER_PAYMENT -> alreadyPaid(outcome.payment(), request);
+            case CLOSED -> throw ApiException.badRequest("Payment order is no longer valid");
+            case UNKNOWN_ORDER -> throw ApiException.notFound(ORDER_NOT_FOUND);
+        };
     }
 
     private String confirmMock(Payment payment, VerifyRequest request) {

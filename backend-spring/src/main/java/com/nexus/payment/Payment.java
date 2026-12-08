@@ -70,6 +70,9 @@ public class Payment {
     @Column(name = "paid_at")
     private Instant paidAt;
 
+    @Column(name = "refunded_at")
+    private Instant refundedAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -109,5 +112,13 @@ public class Payment {
         this.paymentId = paymentId;
         this.paidAt = paidAt;
         this.status = PaymentStatus.PAID;
+    }
+
+    void markRefunded(Instant refundedAt) {
+        if (status != PaymentStatus.PAID) {
+            throw new IllegalStateException("Payment " + id + " is " + status.value());
+        }
+        this.refundedAt = refundedAt;
+        this.status = PaymentStatus.REFUNDED;
     }
 }

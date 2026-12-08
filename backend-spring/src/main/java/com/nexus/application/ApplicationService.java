@@ -22,7 +22,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import com.nexus.notification.NotificationEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -49,6 +51,7 @@ public class ApplicationService {
     private final UserRepository users;
     private final DuesRepository dues;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     // --- create & list -----------------------------------------------------------------
 
@@ -76,6 +79,8 @@ public class ApplicationService {
             throw ex;
         }
         log.info("Application {} created by student {}", application.getId(), caller.id());
+        events.publishEvent(new NotificationEvent.ApplicationSubmitted(application.getId(), student.getName(),
+                student.getEmail()));
         return ApplicationMapper.toResponse(application);
     }
 
@@ -150,6 +155,10 @@ public class ApplicationService {
             applications.flush();
             log.info("Application {} auto-rejected at stage {} by {}", application.getId(),
                     application.getCurrentStage().value(), caller.id());
+            User student = application.getStudent();
+            events.publishEvent(new NotificationEvent.ApplicationRejected(application.getId(), student.getName(),
+                    student.getEmail(), application.getCurrentStage().value(),
+                    AUTO_REJECT_COMMENT + ": " + String.join("; ", critical), true));
             return new ApprovalOutcome(true, ApplicationMapper.toResponse(application));
         }
 
@@ -163,6 +172,14 @@ public class ApplicationService {
                 hasText(comment) ? comment.trim() : role.value() + " approved the application", clock.instant());
         applications.flush();
         log.info("Application {} approved at stage {} by {}", application.getId(), from.value(), caller.id());
+        User student = application.getStudent();
+        if (next == ApplicationStage.COMPLETED) {
+            events.publishEvent(new NotificationEvent.ApplicationCleared(application.getId(), student.getName(),
+                    student.getEmail()));
+        } else {
+            events.publishEvent(new NotificationEvent.StageApproved(application.getId(), student.getName(),
+                    student.getEmail(), from.value(), next.value(), hasText(comment) ? comment.trim() : null));
+        }
         return new ApprovalOutcome(false, ApplicationMapper.toResponse(application));
     }
 
@@ -193,6 +210,10 @@ public class ApplicationService {
         applications.flush();
         log.info("Application {} rejected at stage {} by {}", application.getId(),
                 application.getCurrentStage().value(), caller.id());
+        User student = application.getStudent();
+        events.publishEvent(new NotificationEvent.ApplicationRejected(application.getId(), student.getName(),
+                student.getEmail(), application.getCurrentStage().value(),
+                hasText(reason) ? reason.trim() : DEFAULT_REJECT_REASON, false));
         return ApplicationMapper.toResponse(application);
     }
 

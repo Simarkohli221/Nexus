@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class RazorpaySignatureTest {
 
     private static final RazorpayClient CLIENT = new RazorpayClient(new PaymentProperties("INR", false,
-            new PaymentProperties.Razorpay(RazorpayStub.KEY_ID, RazorpayStub.KEY_SECRET, "http://127.0.0.1:9/unused",
+            new PaymentProperties.Razorpay(RazorpayStub.KEY_ID, RazorpayStub.KEY_SECRET, RazorpayStub.WEBHOOK_SECRET, "http://127.0.0.1:9/unused",
                     Duration.ofSeconds(1), Duration.ofSeconds(1))));
 
     @Test
@@ -35,7 +35,7 @@ class RazorpaySignatureTest {
     @Test
     void withoutKeysNothingIsValid() {
         RazorpayClient unconfigured = new RazorpayClient(new PaymentProperties("INR", false,
-                new PaymentProperties.Razorpay("", "", "http://127.0.0.1:9/unused", Duration.ofSeconds(1),
+                new PaymentProperties.Razorpay("", "", "", "http://127.0.0.1:9/unused", Duration.ofSeconds(1),
                         Duration.ofSeconds(1))));
         assertThat(unconfigured.isValidSignature("order_Abc123", "pay_Def456",
                 RazorpayStub.signature("order_Abc123", "pay_Def456", "x"))).isFalse();

@@ -107,11 +107,30 @@ public class RazorpayClient {
         return MessageDigest.isEqual(expected, actual);
     }
 
+    /**
+     * Checks a webhook's {@code X-Razorpay-Signature}: HMAC-SHA256 of the exact raw request body
+     * with the webhook secret (not the API key secret), compared in constant time.
+     */
+    public boolean isValidWebhookSignature(byte[] rawBody, String signature) {
+        if (!properties.hasWebhookSecret() || rawBody == null || signature == null
+                || !SIGNATURE.matcher(signature.trim()).matches()) {
+            return false;
+        }
+        byte[] expected = HexFormat.of().formatHex(hmac(properties.webhookSecret(), rawBody))
+                .getBytes(StandardCharsets.US_ASCII);
+        byte[] actual = signature.trim().toLowerCase(java.util.Locale.ROOT).getBytes(StandardCharsets.US_ASCII);
+        return MessageDigest.isEqual(expected, actual);
+    }
+
     private byte[] hmac(String payload) {
+        return hmac(properties.keySecret(), payload.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static byte[] hmac(String secret, byte[] payload) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(properties.keySecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            return mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return mac.doFinal(payload);
         } catch (NoSuchAlgorithmException | InvalidKeyException ex) {
             throw new IllegalStateException("HmacSHA256 unavailable", ex);
         }
@@ -136,7 +155,7 @@ public class RazorpayClient {
 
     private static RazorpayPayment payment(JsonNode json) {
         return new RazorpayPayment(text(json, "id"), text(json, "order_id"), json.path("amount").asLong(-1),
-                text(json, "currency"), text(json, "status"));
+                text(json, "currency"), text(json, "status"), json.path("amount_refunded").asLong(0));
     }
 
     private static void requireFormat(Pattern pattern, String value) {
@@ -155,6 +174,7 @@ public class RazorpayClient {
     }
 
     /** The payment fields used by verification. {@code status}: created, authorized, captured, refunded or failed. */
-    public record RazorpayPayment(String id, String orderId, long amount, String currency, String status) {
+    public record RazorpayPayment(String id, String orderId, long amount, String currency, String status,
+                                  long amountRefunded) {
     }
 }

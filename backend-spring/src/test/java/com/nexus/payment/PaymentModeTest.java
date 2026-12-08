@@ -11,7 +11,7 @@ import org.springframework.mock.env.MockEnvironment;
 class PaymentModeTest {
 
     private static PaymentProperties properties(boolean mock, String keyId, String secret) {
-        return new PaymentProperties("INR", mock, new PaymentProperties.Razorpay(keyId, secret,
+        return new PaymentProperties("INR", mock, new PaymentProperties.Razorpay(keyId, secret, null,
                 "https://api.razorpay.com/v1", Duration.ofSeconds(5), Duration.ofSeconds(20)));
     }
 

@@ -9,7 +9,9 @@ import java.util.Arrays;
 public enum PaymentStatus {
     CREATED("created"),
     PAID("paid"),
-    FAILED("failed");
+    FAILED("failed"),
+    /** Paid, then refunded in full at Razorpay (reported by webhook). Dues are not re-added. */
+    REFUNDED("refunded");
 
     private final String value;
 

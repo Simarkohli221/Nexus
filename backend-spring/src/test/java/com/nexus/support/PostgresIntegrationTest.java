@@ -38,7 +38,16 @@ import org.springframework.test.context.ActiveProfiles;
                 "nexus.payments.mock-enabled=false",
                 "nexus.payments.razorpay.key-id=",
                 "nexus.payments.razorpay.key-secret=",
+                "nexus.payments.razorpay.webhook-secret=",
                 "nexus.payments.razorpay.base-url=http://127.0.0.1:9/unused",
+                // ...nor any real SMTP server: tests that check email point spring.mail at SmtpStub.
+                "nexus.notifications.enabled=false",
+                "nexus.notifications.from=",
+                "nexus.notifications.reminders.enabled=false",
+                "spring.mail.host=127.0.0.1",
+                "spring.mail.port=9",
+                "spring.mail.username=",
+                "spring.mail.password=",
                 "nexus.certificate.institution-name=Nexus Test Institute",
                 "nexus.certificate.verification-base-url=https://nexus.example.test/verify"
         })

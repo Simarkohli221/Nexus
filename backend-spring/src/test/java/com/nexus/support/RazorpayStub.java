@@ -31,14 +31,16 @@ public final class RazorpayStub implements AutoCloseable {
     /** Not real credentials: they only exist between the test and this stub. */
     public static final String KEY_ID = "rzp_test_StubKeyId0001";
     public static final String KEY_SECRET = "stub-only-secret-for-tests";
+    public static final String WEBHOOK_SECRET = "stub-only-webhook-secret";
 
     public record CreatedOrder(String id, long amount, String currency, String receipt, String studentNote) {
     }
 
     /** A payment as Razorpay would report it. */
-    public record StubPayment(String id, String orderId, long amount, String currency, String status) {
+    public record StubPayment(String id, String orderId, long amount, String currency, String status,
+                              long amountRefunded) {
         StubPayment withStatus(String newStatus) {
-            return new StubPayment(id, orderId, amount, currency, newStatus);
+            return new StubPayment(id, orderId, amount, currency, newStatus, amountRefunded);
         }
     }
 
@@ -108,8 +110,32 @@ public final class RazorpayStub implements AutoCloseable {
     /** Registers a payment and returns its id. */
     public String addPayment(String orderId, long amount, String currency, String status) {
         String id = "pay_Stub" + sequence.incrementAndGet();
-        payments.put(id, new StubPayment(id, orderId, amount, currency, status));
+        payments.put(id, new StubPayment(id, orderId, amount, currency, status, 0));
         return id;
+    }
+
+    /** Registers a payment under a given id (e.g. one a webhook mentioned before the API knew it). */
+    public void addPaymentWithId(String id, String orderId, long amount, String currency, String status) {
+        payments.put(id, new StubPayment(id, orderId, amount, currency, status, 0));
+    }
+
+    /** Changes a payment's state as Razorpay would (e.g. "refunded" after a refund). */
+    public void setStatus(String paymentId, String status) {
+        StubPayment payment = payments.get(paymentId);
+        long refunded = "refunded".equals(status) ? payment.amount() : payment.amountRefunded();
+        payments.put(paymentId, new StubPayment(payment.id(), payment.orderId(), payment.amount(), payment.currency(),
+                status, refunded));
+    }
+
+    /** The {@code X-Razorpay-Signature} Razorpay sends with a webhook body. */
+    public static String webhookSignature(byte[] body) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(WEBHOOK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(body));
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     public StubPayment payment(String id) {
@@ -190,7 +216,8 @@ public final class RazorpayStub implements AutoCloseable {
 
     private static String json(StubPayment payment) throws IOException {
         return JSON.writeValueAsString(Map.of("id", payment.id(), "entity", "payment", "order_id", payment.orderId(),
-                "amount", payment.amount(), "currency", payment.currency(), "status", payment.status()));
+                "amount", payment.amount(), "currency", payment.currency(), "status", payment.status(),
+                "amount_refunded", payment.amountRefunded()));
     }
 
     private static void send(HttpExchange exchange, int status, String body) throws IOException {

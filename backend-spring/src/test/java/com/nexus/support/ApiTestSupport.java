@@ -66,6 +66,8 @@ public abstract class ApiTestSupport {
     @AfterEach
     void deleteTestData() {
         for (String id : createdUsers) {
+            jdbc.update("delete from payment_webhook_events where razorpay_order_id in "
+                    + "(select razorpay_order_id from payments where student_id = ?)", id);
             jdbc.update("delete from payments where student_id = ?", id);
             jdbc.update("delete from applications where student_id = ?", id);
             jdbc.update("delete from dues where student_id = ?", id);

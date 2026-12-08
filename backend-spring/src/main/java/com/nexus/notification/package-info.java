@@ -1,4 +1,5 @@
 /**
- * Email sending and scheduled pending-application reminders (not implemented yet).
+ * Email notifications (sent after commit, off the request thread) and scheduled
+ * pending-application reminders.
  */
 package com.nexus.notification;

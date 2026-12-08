@@ -52,6 +52,10 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+      # Never let a stuck SMTP server hold a mail thread for long.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
 
 server:
   tomcat:
@@ -111,9 +115,27 @@ nexus:
     razorpay:
       key-id: ${NEXUS_RAZORPAY_KEY_ID:}
       key-secret: ${NEXUS_RAZORPAY_KEY_SECRET:}
+      # Secret entered for the webhook in the Razorpay dashboard. Without it POST /api/payment/webhook
+      # answers 503 and processes nothing.
+      webhook-secret: ${NEXUS_RAZORPAY_WEBHOOK_SECRET:}
       base-url: ${NEXUS_RAZORPAY_BASE_URL:https://api.razorpay.com/v1}
       connect-timeout: 5s
       read-timeout: 20s
+  notifications:
+    # Emails are sent only when enabled AND a sender address is configured.
+    enabled: ${NEXUS_NOTIFICATIONS_ENABLED:true}
+    from: ${NEXUS_MAIL_FROM:${NEXUS_MAIL_USERNAME:}}
+    app-name: NEXUS Clearance
+    reminders:
+      enabled: ${NEXUS_REMINDERS_ENABLED:true}
+      # Daily at 09:00 institution time (Node ran every minute and emailed every pending student).
+      cron: ${NEXUS_REMINDERS_CRON:0 0 9 * * *}
+      zone: ${NEXUS_REMINDERS_ZONE:Asia/Kolkata}
+      # Remind only after this long without any activity on the application...
+      min-idle: ${NEXUS_REMINDERS_MIN_IDLE:2d}
+      # ...and at most once per interval per application.
+      interval: ${NEXUS_REMINDERS_INTERVAL:3d}
+      batch-size: 200
   certificate:
     institution-name: ${NEXUS_INSTITUTION_NAME:Nexus College}
     institution-address: ${NEXUS_INSTITUTION_ADDRESS:}

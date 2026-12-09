@@ -149,7 +149,7 @@ flowchart TD
 
 ```
 .
-├── backend-spring/                  Spring Boot backend (the active backend)
+├── backend-spring/                  Spring Boot backend
 │   ├── pom.xml, mvnw, mvnw.cmd      Maven build and wrapper
 │   ├── .env.example                 Template for local configuration (copy to .env)
 │   ├── scripts/
@@ -182,10 +182,10 @@ flowchart TD
 │   │   ├── components/              Document upload, review table, status heatmap, layout
 │   │   └── test/                    Component test helpers
 │   └── e2e/                         Full-stack end-to-end tests against the real backend
-└── backend/                         Original Node.js/Express backend (legacy, kept for reference)
+└── Dues.csv                         Sample file for the Lab In-charge CSV dues import
 ```
 
-The `backend/` folder contains the original Node.js implementation that the Spring Boot backend replaces. The frontend no longer depends on it.
+The runtime consists of the Spring Boot backend and PostgreSQL. Node.js is used only as development and build tooling for the React frontend (Vite, Vitest).
 
 ## Database design
 
@@ -302,7 +302,7 @@ Errors are returned as JSON with a `message` field.
 |---|---|---|
 | JDK | **Temurin 21.0.13.1** | See [OCR setup](#ocr-setup) for why the build matters |
 | PostgreSQL | 18 (default `psql` path in the setup script) | Any recent version should work; pass `-PsqlPath` for another install |
-| Node.js | 22.x | Includes npm |
+| Node.js | 22.x | Frontend tooling only (Vite, Vitest, npm); not needed to run the backend |
 | Git | any | |
 
 Maven does not need to be installed: the repository includes the Maven Wrapper (`mvnw.cmd`).
@@ -566,7 +566,7 @@ Use seeded or test accounts so no real personal data appears in screenshots.
 ### Current status
 
 - The React frontend is fully connected to the Spring Boot backend and PostgreSQL. All four roles, document upload and download, OCR and AI analysis, approval and rejection, dues and CSV import, Razorpay payments, certificates, QR verification, ZIP downloads and email notifications are implemented and covered by automated tests.
-- The original Node.js backend remains in `backend/` for reference; it is no longer used by the frontend.
+- Nexus was originally built on Node.js/Express with MongoDB. That backend has been fully replaced by Spring Boot and PostgreSQL and removed from the repository; PostgreSQL starts with fresh data, and no MongoDB data is migrated.
 - The application has been run and tested locally only. **It has not been deployed.**
 
 ### Known limitations

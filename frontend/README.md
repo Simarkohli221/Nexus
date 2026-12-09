@@ -7,7 +7,7 @@ Production-ready React frontend for the NEXUS Automated Clearance Protocol.
 - Role-specific dashboards
 - Live status heatmap (Student → Lab → HOD → Principal)
 - Drag-and-drop document vault (ID / Library / Lab)
-- Razorpay payment flow (with mock fallback)
+- Razorpay Checkout payment flow (key and amount come from the backend)
 - Certificate (PDF) + ZIP locker downloads
 - Lab CSV bulk dues upload
 - Public certificate verification page (`/verify/:id`) for QR codes
@@ -56,7 +56,7 @@ frontend/
 On login the JWT token + user object are stored in `localStorage` (`nexus_token`, `nexus_user`) and attached to every Axios request via an interceptor. Users are redirected to their role's dashboard automatically.
 
 ## 🧪 Test users
-Register users via the **/register** screen with the desired role, then log in.
+The **/register** screen creates student accounts only. Lab, HOD and Principal accounts are created on the backend (`backend-spring/scripts/provision-staff.ps1`), and `backend-spring/scripts/seed-dev.ps1` creates sample accounts for every role. See the root `README.md` for full setup.
 
 ## 📦 Build
 ```bash

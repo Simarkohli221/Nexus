@@ -1,8 +1,8 @@
 package com.nexus.auth;
 
 /**
- * Hashes produced by the Node backend's own bcryptjs 3.0.3 (backend/node_modules) for a
- * test-only password, so compatibility is checked against the real library's output.
+ * Hashes produced by bcryptjs 3.0.3 (the library of the original Node backend, now removed)
+ * for a test-only password, so $2a$/$2b$ hashes from that library keep verifying.
  */
 final class BcryptjsVectors {
 

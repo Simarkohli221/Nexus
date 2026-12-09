@@ -11,13 +11,6 @@ public final class PaymentDtos {
     private PaymentDtos() {
     }
 
-    /**
-     * Body of create-order. Both fields are accepted for compatibility and ignored: the amount
-     * is computed from the caller's dues and the student is the caller.
-     */
-    public record CreateOrderRequest(Object amount, String studentId) {
-    }
-
     /** Checkout result. {@code mock} with {@code razorpay_order_id} verifies a simulated order. */
     public record VerifyRequest(
             @JsonProperty("razorpay_order_id") String orderId,

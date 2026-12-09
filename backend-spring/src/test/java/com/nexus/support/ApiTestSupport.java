@@ -76,6 +76,11 @@ public abstract class ApiTestSupport {
         createdUsers.clear();
     }
 
+    /** Registers a user created through the API (registration or provisioning) for cleanup. */
+    protected void track(String userId) {
+        createdUsers.add(userId);
+    }
+
     protected TransactionTemplate tx() {
         return new TransactionTemplate(transactionManager);
     }

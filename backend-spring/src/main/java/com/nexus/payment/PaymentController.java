@@ -3,7 +3,6 @@ package com.nexus.payment;
 import com.nexus.common.config.OpenApiConfig;
 import com.nexus.common.web.AuthenticatedUser;
 import com.nexus.common.web.CurrentUser;
-import com.nexus.payment.PaymentDtos.CreateOrderRequest;
 import com.nexus.payment.PaymentDtos.CreateOrderResponse;
 import com.nexus.payment.PaymentDtos.VerifyRequest;
 import com.nexus.payment.PaymentDtos.VerifyResponse;
@@ -29,11 +28,15 @@ public class PaymentController {
 
     private final PaymentService service;
 
+    /**
+     * The body is never read: the amount comes from the caller's dues and the student is the
+     * caller. Not binding it also means any (or no) Content-Type is accepted, so a body-less
+     * POST is never refused with 415 before the authorization checks run.
+     */
     @Operation(summary = "Create a payment order for the caller's outstanding dues (students). The amount is "
-            + "computed on the server; any amount in the body is ignored")
+            + "computed on the server; any request body (such as the old client's amount) is ignored")
     @PostMapping({"/create-order", "/createOrder"})
-    public CreateOrderResponse createOrder(@CurrentUser AuthenticatedUser user,
-                                           @RequestBody(required = false) CreateOrderRequest ignored) {
+    public CreateOrderResponse createOrder(@CurrentUser AuthenticatedUser user) {
         return service.createOrder(user);
     }
 

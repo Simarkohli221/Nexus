@@ -20,8 +20,11 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -104,6 +107,29 @@ class PaymentIntegrationTest extends ApiTestSupport {
     }
 
     // --- create order -------------------------------------------------------------------
+
+    @Test
+    void orderNeedsNoRequestBodyWhateverTheContentType() {
+        setDues(student, "40", "0", "0");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(student.token());
+        ResponseEntity<JsonNode> noBody = rest.exchange("/payment/create-order", HttpMethod.POST,
+                new HttpEntity<>(headers), JsonNode.class);
+        assertThat(noBody.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(noBody.getBody().get("order").get("amount").asLong()).isEqualTo(4000);
+
+        headers.setContentType(MediaType.TEXT_PLAIN);
+        ResponseEntity<JsonNode> textBody = rest.exchange("/payment/create-order", HttpMethod.POST,
+                new HttpEntity<>("", headers), JsonNode.class);
+        assertThat(textBody.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        // Staff are refused by role, not by the request format.
+        HttpHeaders staff = new HttpHeaders();
+        staff.setBearerAuth(lab.token());
+        staff.setContentType(MediaType.TEXT_PLAIN);
+        assertThat(rest.exchange("/payment/create-order", HttpMethod.POST, new HttpEntity<>(staff), JsonNode.class)
+                .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
 
     @Test
     void orderAmountComesFromTheDuesNotTheClient() {

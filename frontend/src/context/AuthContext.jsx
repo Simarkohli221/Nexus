@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { authApi, onSessionExpired } from "../services/api.js";
 
 const AuthContext = createContext(null);
 
@@ -15,6 +16,11 @@ export const AuthProvider = ({ children }) => {
       try { setUser(JSON.parse(u)); } catch {}
     }
     setLoading(false);
+    // The server rejected the token (expired or invalid): end the session in the UI too.
+    return onSessionExpired(() => {
+      setToken(null);
+      setUser(null);
+    });
   }, []);
 
   const login = (token, user) => {
@@ -25,6 +31,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    // Tokens are stateless; the server call is informational and must not block logout.
+    authApi.logout().catch(() => {});
     localStorage.removeItem("nexus_token");
     localStorage.removeItem("nexus_user");
     setToken(null);

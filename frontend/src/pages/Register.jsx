@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { Activity, Loader2 } from "lucide-react";
 
 export default function Register() {
-  const [form, setForm] = useState({ name: "", email: "", password: "", role: "student" });
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -16,12 +16,11 @@ export default function Register() {
     setLoading(true);
     try {
       const { data } = await authApi.register(form);
-      const token = data.token;
-      const user = data.user || { ...form, _id: data._id };
-      if (token && user) {
-        login(token, user);
+      // Registration creates a student account; the user then signs in.
+      if (data.token && data.user) {
+        login(data.token, data.user);
         toast.success("Account created");
-        navigate(`/${user.role}`);
+        navigate(`/${data.user.role}`);
       } else {
         toast.success("Registered. Please log in.");
         navigate("/login");
@@ -57,17 +56,11 @@ export default function Register() {
           </div>
           <div>
             <label className="text-xs text-nexus-muted">Password</label>
-            <input className="nx-input mt-1" type="password" required minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <input className="nx-input mt-1" type="password" required minLength={6} maxLength={72} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </div>
-          <div>
-            <label className="text-xs text-nexus-muted">Role</label>
-            <select className="nx-input mt-1" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-              <option value="student">Student</option>
-              <option value="lab">Lab In-charge</option>
-              <option value="hod">HOD</option>
-              <option value="principal">Principal</option>
-            </select>
-          </div>
+          <p className="text-xs text-nexus-muted">
+            Registration creates a student account. Lab, HOD and Principal accounts are created by the administrator.
+          </p>
           <button disabled={loading} className="nx-btn-primary w-full justify-center">
             {loading && <Loader2 className="w-4 h-4 animate-spin" />} Create account
           </button>

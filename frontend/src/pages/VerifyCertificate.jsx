@@ -9,7 +9,7 @@ export default function VerifyCertificate() {
 
   useEffect(() => {
     certificateApi.verify(id)
-      .then((r) => setState({ loading: false, valid: true, data: r.data, error: null }))
+      .then((r) => setState({ loading: false, valid: r.data?.valid === true, data: r.data, error: r.data?.valid ? null : "Certificate not valid" }))
       .catch((e) => setState({ loading: false, valid: false, data: null, error: e.response?.data?.message || "Not found" }));
   }, [id]);
 
@@ -34,7 +34,9 @@ export default function VerifyCertificate() {
             <div className="mt-4 text-left bg-nexus-panel border border-nexus-border rounded-lg p-4 text-sm space-y-1">
               {state.data?.studentName && <div><span className="text-nexus-muted">Student:</span> {state.data.studentName}</div>}
               {state.data?.email && <div><span className="text-nexus-muted">Email:</span> {state.data.email}</div>}
-              {state.data?.batch && <div><span className="text-nexus-muted">Batch:</span> {state.data.batch}</div>}
+              {state.data?.status && <div><span className="text-nexus-muted">Status:</span> {state.data.status}</div>}
+              {state.data?.approvedAt && <div><span className="text-nexus-muted">Approved:</span> {new Date(state.data.approvedAt).toLocaleDateString()}</div>}
+              {state.data?.issuedBy && <div><span className="text-nexus-muted">Issued by:</span> {state.data.issuedBy}</div>}
               <div><span className="text-nexus-muted">Application ID:</span> {id}</div>
             </div>
           </div>

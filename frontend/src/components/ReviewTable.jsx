@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { applicationApi } from "../services/api.js";
+import { applicationApi, errorMessage } from "../services/api.js";
 import { Check, X, Loader2, Eye, MessageSquare, FileText } from "lucide-react";
 
 export default function ReviewTable({ stage, title, subtitle }) {
@@ -21,14 +21,15 @@ export default function ReviewTable({ stage, title, subtitle }) {
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
     } catch (e) {
       if (win) win.close();
-      toast.error("Could not open document");
+      toast.error(await errorMessage(e, "Could not open document"));
     }
   };
 
   const refresh = async () => {
     try {
       const { data } = await applicationApi.list();
-      const list = Array.isArray(data) ? data : data?.applications || [];
+      // Staff receive the pending applications at their own stage.
+      const list = Array.isArray(data) ? data : [];
       setApps(list.filter((a) => a.currentStage === stage));
     } catch (e) {
       toast.error("Failed to load applications");
@@ -39,17 +40,24 @@ export default function ReviewTable({ stage, title, subtitle }) {
 
   useEffect(() => { refresh(); /* eslint-disable-next-line */ }, [stage]);
 
+  const closeAndRefresh = () => {
+    setActive(null);
+    setComment("");
+    refresh();
+  };
+
   const act = async (id, type) => {
     setBusyId(id);
     try {
       if (type === "approve") await applicationApi.approve(id, comment);
       else await applicationApi.reject(id, comment);
       toast.success(`Application ${type}d`);
-      setActive(null);
-      setComment("");
-      refresh();
+      closeAndRefresh();
     } catch (e) {
       toast.error(e.response?.data?.message || "Action failed");
+      // An approval can end in an automatic rejection (critical AI findings): the
+      // application has then left the queue.
+      if (e.response?.data?.application) closeAndRefresh();
     } finally {
       setBusyId(null);
     }
@@ -125,6 +133,11 @@ export default function ReviewTable({ stage, title, subtitle }) {
                       <FileText className="w-5 h-5 text-nexus-accent" />
                       <span className="text-xs uppercase text-nexus-muted">{d.type}</span>
                       <span className="text-sm truncate w-full">{d.name}</span>
+                      {d.analysis?.status && (
+                        <span className={`text-[11px] ${d.analysis.status === "failed" ? "text-red-400" : d.analysis.status === "completed" ? "text-emerald-400" : "text-amber-400"}`}>
+                          AI: {d.analysis.status}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -137,6 +150,11 @@ export default function ReviewTable({ stage, title, subtitle }) {
               <div className="mt-4 p-3 rounded-lg bg-nexus-panel border border-nexus-border text-sm">
                 <div className="text-xs uppercase tracking-wider text-nexus-muted mb-1">AI Analysis</div>
                 {active.aiAnalysis.summary}
+                {!!active.aiAnalysis.issues?.length && (
+                  <ul className="mt-2 text-xs text-amber-400 space-y-1">
+                    {active.aiAnalysis.issues.map((it, i) => <li key={i}>• {it}</li>)}
+                  </ul>
+                )}
               </div>
             )}
 

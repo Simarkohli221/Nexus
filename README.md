@@ -506,7 +506,7 @@ Configuration comes from environment variables, or from `backend-spring\.env` in
 | Frontend: component tests | `npm test` (`frontend`) | 19 tests passed |
 | Frontend: full-stack E2E | `npm run test:e2e` (`frontend`) | 5 tests passed |
 
-**Backend.** Run with JDK 21 selected (`. .\scripts\use-jdk21.ps1`). Database tests use the `nexus_test` database from `NEXUS_TEST_DB_*`. Without `-Dnexus.test.requireDb=true` they are skipped when no test database is configured; with it, a missing database fails the build. Real OCR runs on sample images and PDFs. Razorpay, OpenRouter and SMTP are replaced by local HTTP and SMTP stubs. The suite includes clearance-lifecycle end-to-end tests covering:
+**Backend.** Run with JDK 21 selected (`. .\scripts\use-jdk21.ps1`). Database tests use the `nexus_test` database from `NEXUS_TEST_DB_*`. Without `-Dnexus.test.requireDb=true` they are skipped when no test database is configured; with it, a missing database fails the build. Real OCR runs on sample images and PDFs; these tests read `backend-spring\tessdata\eng.traineddata` directly (they do not use `NEXUS_TESSDATA_PATH`), so place the file there first, as described in [OCR setup](#ocr-setup). Razorpay, OpenRouter and SMTP are replaced by local HTTP and SMTP stubs. The suite includes clearance-lifecycle end-to-end tests covering:
 
 - registration through Lab, HOD and Principal approval, including dues payment;
 - certificate generation, QR decoding, public verification and the ZIP locker;

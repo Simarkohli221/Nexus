@@ -1,0 +1,158 @@
+# NEXUS backend - shared configuration.
+# Every secret and credential comes from the environment (see .env.example).
+
+spring:
+  application:
+    name: nexus-backend
+  profiles:
+    default: dev
+
+  datasource:
+    url: ${NEXUS_DB_URL:jdbc:postgresql://localhost:5432/nexus}
+    username: ${NEXUS_DB_USERNAME:}
+    password: ${NEXUS_DB_PASSWORD:}
+    hikari:
+      pool-name: nexus-pool
+      maximum-pool-size: ${NEXUS_DB_POOL_SIZE:10}
+      connection-timeout: 10000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    time-zone: UTC
+    default-property-inclusion: always
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+  mail:
+    host: ${NEXUS_MAIL_HOST:smtp.gmail.com}
+    port: ${NEXUS_MAIL_PORT:587}
+    username: ${NEXUS_MAIL_USERNAME:}
+    password: ${NEXUS_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      # Never let a stuck SMTP server hold a mail thread for long.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
+
+server:
+  tomcat:
+    # Read (and discard) the rest of an oversized upload so the client receives the
+    # "File too large" JSON error instead of a reset connection.
+    max-swallow-size: 8MB
+  port: ${PORT:5000}
+  servlet:
+    context-path: /api
+  error:
+    include-message: never
+    include-stacktrace: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+nexus:
+  cors:
+    allowed-origins: ${NEXUS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  frontend-base-url: ${NEXUS_FRONTEND_BASE_URL:http://localhost:5173}
+  documents:
+    # Private storage for uploaded files: outside every statically served directory.
+    storage-dir: ${NEXUS_STORAGE_DIR:./storage/documents}
+    max-file-size: 5MB
+    orphan-sweep:
+      enabled: true
+      min-age: 6h
+      cron: "0 30 3 * * *"
+    ocr:
+      # Directory containing eng.traineddata (Tess4J; no Tesseract CLI needed).
+      tessdata-path: ${NEXUS_TESSDATA_PATH:./tessdata}
+      language: eng
+      min-text-chars: 20
+      pdf-text-min-chars: 50
+      max-pdf-pages: 5
+      pdf-render-dpi: 200
+      max-image-pixels: 40000000
+      max-concurrent: 2
+  ai:
+    openrouter:
+      # Optional at startup; without it every analysis is marked failed and blocks approval.
+      api-key: ${NEXUS_OPENROUTER_API_KEY:}
+      base-url: ${NEXUS_OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
+      model: ${NEXUS_OPENROUTER_MODEL:openrouter/free}
+      connect-timeout: 5s
+      read-timeout: 45s
+      max-input-chars: 8000
+  payments:
+    # Amounts are sent to Razorpay in paise, so only INR is supported.
+    currency: INR
+    # Simulated orders and verification for local development: no money moves. Off by default;
+    # startup FAILS if it is enabled with any profile other than 'dev' alone.
+    mock-enabled: ${NEXUS_PAYMENTS_MOCK_ENABLED:false}
+    razorpay:
+      key-id: ${NEXUS_RAZORPAY_KEY_ID:}
+      key-secret: ${NEXUS_RAZORPAY_KEY_SECRET:}
+      # Secret entered for the webhook in the Razorpay dashboard. Without it POST /api/payment/webhook
+      # answers 503 and processes nothing.
+      webhook-secret: ${NEXUS_RAZORPAY_WEBHOOK_SECRET:}
+      base-url: ${NEXUS_RAZORPAY_BASE_URL:https://api.razorpay.com/v1}
+      connect-timeout: 5s
+      read-timeout: 20s
+  notifications:
+    # Emails are sent only when enabled AND a sender address is configured.
+    enabled: ${NEXUS_NOTIFICATIONS_ENABLED:true}
+    from: ${NEXUS_MAIL_FROM:${NEXUS_MAIL_USERNAME:}}
+    app-name: NEXUS Clearance
+    reminders:
+      enabled: ${NEXUS_REMINDERS_ENABLED:true}
+      # Daily at 09:00 institution time (Node ran every minute and emailed every pending student).
+      cron: ${NEXUS_REMINDERS_CRON:0 0 9 * * *}
+      zone: ${NEXUS_REMINDERS_ZONE:Asia/Kolkata}
+      # Remind only after this long without any activity on the application...
+      min-idle: ${NEXUS_REMINDERS_MIN_IDLE:2d}
+      # ...and at most once per interval per application.
+      interval: ${NEXUS_REMINDERS_INTERVAL:3d}
+      batch-size: 200
+  certificate:
+    institution-name: ${NEXUS_INSTITUTION_NAME:Nexus College}
+    institution-address: ${NEXUS_INSTITUTION_ADDRESS:}
+    # QR codes link here: <verification-base-url>/<application id> (the React /verify/:id page).
+    verification-base-url: ${NEXUS_CERTIFICATE_VERIFY_BASE_URL:${nexus.frontend-base-url}/verify}
+  auth:
+    # HS256 signing key, at least 32 bytes. Required: startup fails when missing or too short.
+    jwt-secret: ${NEXUS_JWT_SECRET:}
+    # Same lifetime as the Node backend (expiresIn: "1d").
+    token-ttl: 1d
+    login-rate-limit:
+      # Failed logins allowed per (client IP, email) and per client IP within the window.
+      max-failures-per-account: 5
+      max-failures-per-client: 20
+      window: 15m
+
+logging:
+  level:
+    root: INFO
+    com.nexus: INFO

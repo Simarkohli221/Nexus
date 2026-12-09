@@ -1,0 +1,20 @@
+# Local development profile (default).
+
+spring:
+  config:
+    # Local credentials written by scripts/setup-local-db.ps1 (gitignored).
+    # Real environment variables still take precedence.
+    import: optional:file:.env[.properties]
+  jpa:
+    show-sql: false
+
+springdoc:
+  swagger-ui:
+    enabled: true
+  api-docs:
+    enabled: true
+
+logging:
+  level:
+    com.nexus: DEBUG
+    org.flywaydb: INFO

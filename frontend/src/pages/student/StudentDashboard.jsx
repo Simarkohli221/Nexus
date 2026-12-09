@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
-  applicationApi, duesApi, paymentApi, certificateApi,
+  applicationApi, duesApi, paymentApi, certificateApi, errorMessage,
 } from "../../services/api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import StatusHeatmap from "../../components/StatusHeatmap.jsx";
@@ -9,7 +9,7 @@ import DocumentUpload from "../../components/DocumentUpload.jsx";
 import StatCard from "../../components/StatCard.jsx";
 import {
   FilePlus2, FileDown, Archive, Wallet, IndianRupee,
-  CheckCircle2, ShieldAlert, Loader2,
+  CheckCircle2, ShieldAlert, Loader2, RotateCcw,
 } from "lucide-react";
 
 const DOC_TYPES = [
@@ -34,9 +34,9 @@ export default function StudentDashboard() {
         applicationApi.list(),
         studentId ? duesApi.get(studentId).catch(() => ({ data: null })) : Promise.resolve({ data: null }),
       ]);
-      const list = Array.isArray(apps) ? apps : apps?.applications || [];
-      const mine = list.find((a) => (a.studentId?._id || a.studentId) === studentId) || list[0] || null;
-      setApp(mine);
+      // Students receive only their own applications, newest first.
+      const list = Array.isArray(apps) ? apps : [];
+      setApp(list[0] || null);
       setDues(duesRes?.data || null);
     } catch (e) {
       toast.error(e.response?.data?.message || "Failed to load data");
@@ -50,9 +50,9 @@ export default function StudentDashboard() {
   const createApplication = async () => {
     setCreating(true);
     try {
-      const { data } = await applicationApi.create({});
+      const { data } = await applicationApi.create();
       toast.success("Application created");
-      setApp(data.application || data);
+      setApp(data.application);
       refresh();
     } catch (e) {
       toast.error(e.response?.data?.message || "Could not create application");
@@ -67,20 +67,37 @@ export default function StudentDashboard() {
     fd.append("document", file);
     fd.append("type", type);
     try {
-      await applicationApi.upload(app._id, fd);
-      toast.success(`${type.toUpperCase()} uploaded`);
+      const { data } = await applicationApi.upload(app._id, fd);
+      const status = data.application?.documents?.find((d) => d.type === type)?.analysis?.status;
+      if (status === "failed") toast.error(`${type.toUpperCase()} uploaded, but analysis failed — retry it`);
+      else toast.success(`${type.toUpperCase()} uploaded`);
       refresh();
     } catch (e) {
       toast.error(e.response?.data?.message || "Upload failed");
     }
   };
 
+  const reanalyze = async (type) => {
+    try {
+      await applicationApi.reanalyze(app._id, type);
+      toast.success(`${type.toUpperCase()} re-analysed`);
+      refresh();
+    } catch (e) {
+      toast.error(e.response?.data?.message || "Analysis failed");
+    }
+  };
+
+  const documentsByType = useMemo(
+    () => Object.fromEntries((app?.documents || []).map((d) => [d.type, d])),
+    [app]
+  );
+
   const uploadedTypes = useMemo(
     () => new Set((app?.documents || []).map((d) => d.type)),
     [app]
   );
 
-  const totalDue = (dues?.libraryDue || 0) + (dues?.labDue || 0) + (dues?.feesDue || 0);
+  const totalDue = Number(dues?.libraryDue || 0) + Number(dues?.labDue || 0) + Number(dues?.feesDue || 0);
 
   const downloadBlob = (blob, filename) => {
     const url = URL.createObjectURL(blob);
@@ -95,7 +112,7 @@ export default function StudentDashboard() {
       const res = await certificateApi.download(app._id);
       downloadBlob(res.data, `certificate-${app._id}.pdf`);
     } catch (e) {
-      toast.error(e.response?.data?.message || "Certificate not available yet");
+      toast.error(await errorMessage(e, "Certificate not available yet"));
     }
   };
 
@@ -105,7 +122,7 @@ export default function StudentDashboard() {
       const res = await certificateApi.zip(app._id);
       downloadBlob(res.data, `nexus-locker-${app._id}.zip`);
     } catch (e) {
-      toast.error(e.response?.data?.message || "ZIP not available");
+      toast.error(await errorMessage(e, "ZIP not available"));
     }
   };
 
@@ -113,35 +130,49 @@ export default function StudentDashboard() {
     if (!totalDue) return toast("Nothing to pay");
     setPaying(true);
     try {
-      const { data } = await paymentApi.createOrder({ amount: totalDue * 100, studentId });
-      const order = data.order || data;
+      // The server computes the amount from the outstanding dues.
+      const { data } = await paymentApi.createOrder();
+      const order = data.order;
+      if (data.mock) {
+        // Development-only simulated payment (the server refuses this in other profiles).
+        toast("Development mode — simulating payment");
+        await paymentApi.verify({ mock: true, razorpay_order_id: order.id });
+        toast.success("Payment verified (mock)");
+        refresh();
+        return;
+      }
+      if (!data.key) {
+        toast.error("Payment gateway is not configured");
+        return;
+      }
       const options = {
-        key: order.key || data.key || "rzp_test_1234567890",
-        amount: order.amount || totalDue * 100,
-        currency: order.currency || "INR",
+        key: data.key,
+        amount: order.amount,
+        currency: order.currency,
         name: "NEXUS Clearance",
         description: "Pending dues payment",
         order_id: order.id,
         handler: async (response) => {
           try {
-            await paymentApi.verify({ ...response, studentId });
+            await paymentApi.verify({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
             toast.success("Payment verified");
             refresh();
           } catch (err) {
-            toast.error("Verification failed");
+            toast.error(err.response?.data?.message || "Verification failed");
           }
         },
+        modal: { ondismiss: () => toast("Payment cancelled") },
         prefill: { name: user?.name, email: user?.email },
         theme: { color: "#5b8def" },
       };
       if (window.Razorpay) {
         new window.Razorpay(options).open();
       } else {
-        // Mock fallback
-        toast("Razorpay unavailable — using mock verification");
-        await paymentApi.verify({ mock: true, studentId });
-        toast.success("Payment verified (mock)");
-        refresh();
+        toast.error("Payment gateway unavailable. Please reload the page and try again.");
       }
     } catch (e) {
       toast.error(e.response?.data?.message || "Payment failed");
@@ -155,6 +186,7 @@ export default function StudentDashboard() {
   }
 
   const certReady = app?.status === "approved" && app?.currentStage === "completed";
+  const rejected = app?.status === "rejected";
 
   return (
     <div className="space-y-6">
@@ -172,6 +204,20 @@ export default function StudentDashboard() {
           <p className="text-sm text-nexus-muted mt-1">One application kicks off the entire approval pipeline.</p>
           <button onClick={createApplication} disabled={creating} className="nx-btn-primary mt-5">
             {creating && <Loader2 className="w-4 h-4 animate-spin" />} Create Application
+          </button>
+        </div>
+      )}
+
+      {rejected && (
+        <div className="nx-card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h3 className="font-semibold text-lg">Application rejected</h3>
+            <p className="text-sm text-nexus-muted">
+              {app.timeline?.slice().reverse().find((t) => t.action === "rejected")?.comment || "See the timeline below for the reason."}
+            </p>
+          </div>
+          <button onClick={createApplication} disabled={creating} className="nx-btn-primary">
+            {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw size={16} />} Start New Application
           </button>
         </div>
       )}
@@ -196,7 +242,9 @@ export default function StudentDashboard() {
                     type={d.type}
                     label={d.label}
                     uploaded={uploadedTypes.has(d.type)}
+                    analysis={documentsByType[d.type]?.analysis}
                     onUpload={handleUpload}
+                    onReanalyze={reanalyze}
                   />
                 ))}
               </div>

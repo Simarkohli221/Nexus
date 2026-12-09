@@ -17,12 +17,12 @@ export default function Login() {
     setLoading(true);
     try {
       const { data } = await authApi.login({ email, password });
-      const token = data.token || data.accessToken;
-      const user = data.user || { email, role: data.role, name: data.name, _id: data._id };
+      const token = data.token;
+      const user = data.user;
       if (!token || !user?.role) throw new Error("Invalid login response");
       login(token, user);
       toast.success(`Welcome, ${user.name || user.email}`);
-      navigate(`/${user.role === "student" ? "student" : user.role}`);
+      navigate(`/${user.role}`);
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || "Login failed");
     } finally {
